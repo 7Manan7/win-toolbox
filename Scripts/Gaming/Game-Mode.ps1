@@ -16,7 +16,7 @@ param(
     [string]$Mode
 )
 
-$commonModule = Join-Path (Split-Path -Parent $PSScriptRoot) 'Core\Toolbox.Common.psm1'
+$commonModule = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Core\Toolbox.Common.psm1'
 if (Test-Path -LiteralPath $commonModule) {
     Import-Module $commonModule -Force -ErrorAction SilentlyContinue
 }
@@ -102,7 +102,7 @@ if ($Mode -eq 'On') {
     # Windows Game Mode
     try {
         $gb = 'HKCU:\Software\Microsoft\GameBar'
-        if (-not (Test-Path -LiteralPath $gb)) { New-Item -LiteralPath $gb -Force | Out-Null }
+        if (-not (Test-Path -LiteralPath $gb)) { New-Item -Path $gb -Force | Out-Null }
         Set-ItemProperty -LiteralPath $gb -Name AutoGameModeEnabled -Value 1 -Type DWord
         Write-Host '[+] Windows Game Mode enabled'
     }
@@ -137,7 +137,7 @@ if ($Mode -eq 'On') {
 
     # Save state
     if (-not (Test-Path -LiteralPath $StateDir)) {
-        New-Item -LiteralPath $StateDir -ItemType Directory -Force | Out-Null
+        New-Item -Path $StateDir -ItemType Directory -Force | Out-Null
     }
     $stateData = @{
         scheme   = $prevScheme
@@ -177,7 +177,7 @@ else {
                 Write-Host "[+] Restarted service: $s"
             }
             catch {
-                Write-Host "[!] Could not restart service $s: $($_.Exception.Message)" -ForegroundColor DarkGray
+                Write-Host "[!] Could not restart service ${s}: $($_.Exception.Message)" -ForegroundColor DarkGray
             }
         }
     }

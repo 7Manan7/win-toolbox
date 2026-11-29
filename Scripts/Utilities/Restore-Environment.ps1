@@ -21,7 +21,7 @@ param(
     [switch]$SkipEnv
 )
 
-$commonModule = Join-Path (Split-Path -Parent $PSScriptRoot) 'Core\Toolbox.Common.psm1'
+$commonModule = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Core\Toolbox.Common.psm1'
 if (Test-Path -LiteralPath $commonModule) {
     Import-Module $commonModule -Force -ErrorAction SilentlyContinue
 }
@@ -105,7 +105,7 @@ if (-not $SkipEnv) {
                 } else {
                     Join-Path $env:TEMP 'PreRestore_SafetyBackup'
                 }
-                if (-not (Test-Path -LiteralPath $preRestoreDir)) { New-Item -LiteralPath $preRestoreDir -ItemType Directory -Force | Out-Null }
+                if (-not (Test-Path -LiteralPath $preRestoreDir)) { New-Item -Path $preRestoreDir -ItemType Directory -Force | Out-Null }
                 
                 $currentVars.GetEnumerator() | Sort-Object Name | ForEach-Object {
                     [pscustomobject]@{ Name = $_.Name; Value = [string]$_.Value }

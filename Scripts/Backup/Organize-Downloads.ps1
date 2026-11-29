@@ -74,7 +74,7 @@ foreach ($f in $candidates) {
 
     if ($PSCmdlet.ShouldProcess($f.FullName, "Move to $destDir")) {
         if (-not (Test-Path -LiteralPath $destDir)) {
-            New-Item -LiteralPath $destDir -ItemType Directory -Force | Out-Null
+            [void][System.IO.Directory]::CreateDirectory($destDir)
         }
         Move-Item -LiteralPath $f.FullName -Destination $target -Force
         $moved++

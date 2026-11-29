@@ -9,7 +9,7 @@
 [CmdletBinding(SupportsShouldProcess = $true)]
 param()
 
-$commonModule = Join-Path (Split-Path -Parent $PSScriptRoot) 'Core\Toolbox.Common.psm1'
+$commonModule = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Core\Toolbox.Common.psm1'
 if (Test-Path -LiteralPath $commonModule) {
     Import-Module $commonModule -Force -ErrorAction SilentlyContinue
 }

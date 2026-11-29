@@ -16,7 +16,7 @@ param(
 )
 
 # Load shared toolbox module
-$commonModule = Join-Path (Split-Path -Parent $PSScriptRoot) 'Core\Toolbox.Common.psm1'
+$commonModule = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Core\Toolbox.Common.psm1'
 if (Test-Path -LiteralPath $commonModule) {
     Import-Module $commonModule -Force -ErrorAction SilentlyContinue
 }
@@ -110,7 +110,7 @@ $reportDir = if (Get-Command Get-ToolboxReportDir -ErrorAction SilentlyContinue)
 } else {
     Join-Path $Destination '_logs'
 }
-if (-not (Test-Path -LiteralPath $reportDir)) { New-Item -ItemType Directory -LiteralPath $reportDir -Force | Out-Null }
+if (-not (Test-Path -LiteralPath $reportDir)) { New-Item -ItemType Directory -Path $reportDir -Force | Out-Null }
 $log = Join-Path $reportDir ('Backup_{0:yyyyMMdd_HHmmss}.log' -f (Get-Date))
 
 $failed = 0

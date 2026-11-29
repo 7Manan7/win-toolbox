@@ -6,11 +6,11 @@
 
 An all-in-one, standalone PowerShell suite for Windows maintenance, developer workflows, gaming performance, network troubleshooting, and security auditing.
 
-Everything is completely self-contained: **clone and run**. No manual installation, system registry tweaks, or copying scripts to external directories needed. Run directly via `Script-Launcher.bat` or `launch.bat`.
+Everything is completely self-contained: **clone and run**. No manual installation, external PowerShell Gallery modules, or copying scripts to external directories needed.
 
 ---
 
-## ⚡ Quick Start
+## Quick Start
 
 ### 1. Clone the repository
 ```powershell
@@ -20,47 +20,44 @@ cd win-toolbox
 
 ### 2. Launch the Control Center
 
-#### 🎨 Graphical User Interface (GUI)
+#### Graphical User Interface (GUI)
 Double-click `launch-gui.bat` or run:
 ```powershell
 .\launch-gui.bat
 ```
-*Or directly via PowerShell:*
-```powershell
-.\launch-gui.ps1
-```
 
-#### 🖥️ Interactive CLI Menu
-Double-click `launch.bat` (or `Script-Launcher.bat`), or run:
+#### Interactive CLI Menu
+Double-click `launch.bat` or run:
 ```powershell
 .\launch.bat
 ```
-*(Press `[G]` in the CLI menu at any time to switch to the GUI).*
+*(Pass `-gui` to `launch.bat`, or press `[G]` inside the CLI menu at any time to open the GUI).*
 
 > [!NOTE]
-> The launchers automatically detect Administrator status and prompt for elevation (UAC) if needed.
+> Launchers prefer **PowerShell 7+ (`pwsh.exe`)** when installed and fall back cleanly to **Windows PowerShell 5.1 (`powershell.exe`)**.
+> Neither launcher forces UAC elevation at startup — elevation is requested **on demand** only when running a script marked `#Requires -RunAsAdministrator`.
 
 ---
 
-## 🧭 Repository Structure
+## Repository Structure
 
 ```
 win-toolbox/
-├── launch-gui.bat              # Instant double-click GUI launcher
-├── launch-gui.ps1              # PowerShell GUI launcher shortcut
-├── Toolbox-GUI.ps1             # Modern WPF Graphical Control Center (100% standalone)
 ├── launch.bat                  # Instant double-click CLI launcher (pass -gui for GUI)
-├── launch.ps1                  # PowerShell CLI launcher shortcut
-├── Script-Launcher.bat         # Direct batch launcher wrapper
-├── Script-Launcher.ps1         # Self-elevating, interactive categorized CLI menu
+├── launch-gui.bat              # Instant double-click WPF GUI launcher
+├── config.example.json         # Template for user-customizable script overrides
+├── Core/
+│   ├── Script-Launcher.ps1     # Interactive categorized CLI menu (elevates per-script)
+│   ├── Toolbox-GUI.ps1         # Native WPF Graphical Control Center
+│   └── Toolbox.Common.psm1     # Shared cross-version helpers & config/report loaders
 ├── Scripts/
 │   ├── Backup/                 # Backup, file organization, duplicate detection
-│   ├── Dev/                    # Ports, JDK switching, build caches, services, Git
-│   ├── Gaming/                 # Power profiles, game mode, hardware logging, shaders
-│   ├── Maintenance/            # Health checks, disk usage, temp cleanup, updates
+│   ├── Dev/                    # Ports, JDK, PATH, build caches, WSL/Docker VHDX, services, Git
+│   ├── Gaming/                 # Game Mode power/service tuning, shader cache cleanup
+│   ├── Maintenance/            # System diagnostics, health checks, disk usage, temp, updates, startup
 │   ├── Network/                # Hosts editor, DNS presets (DoH/WARP), diagnostics
 │   ├── Security/               # Open ports audit, Defender scans, privacy/history cleanup
-│   └── Utilities/              # Winget installer/updater, environment backups
+│   └── Utilities/              # Winget installer/updater, env backup/restore, file lock finder
 ├── .gitignore
 ├── .gitattributes
 ├── LICENSE
@@ -69,104 +66,94 @@ win-toolbox/
 
 ---
 
-## 🚀 Running Scripts Directly (Standalone CLI)
+## Configuration & Reports
 
-Every script can also be executed independently from any PowerShell console without launching the interactive menu.
+### Customizing Defaults (`config.local.json`)
+To customize default paths, app lists, services, or JDK search roots without creating merge conflicts:
+1. Copy `config.example.json` to `config.local.json` in the repository root.
+2. Edit `config.local.json` (`config.local.json` is git-ignored).
+3. Supported sections: `Backup`, `InstallApps`, `DevServices`, `GameMode`, and `SwitchJDK`.
 
-```powershell
-# Find and kill a stuck process holding port 8080 or 3306
-.\Scripts\Dev\Kill-Port.ps1 -Ports 8080, 3306
-
-# Preview downloads folder organization without moving files
-.\Scripts\Backup\Organize-Downloads.ps1 -WhatIf
-
-# Clean temp files and system caches, leaving browser caches intact
-.\Scripts\Maintenance\Clean-TempCache.ps1 -SkipBrowsers
-
-# Switch system JDK interactively
-.\Scripts\Dev\Switch-JDK.ps1
-
-# Run a quick network ping & speed test
-.\Scripts\Network\Network-Check.ps1
+### Standardized Reports Output
+All generated logs, CSVs, and environment backups are stored cleanly in:
 ```
+Documents\WinToolbox-Reports\
+```
+Subfolders are created automatically per tool (`Backups`, `Diagnostics`, `Duplicates`, `EnvBackups`, `HealthCheck`, `Network`, `PathBackups`, `Security`).
 
 ---
 
-## 📚 Script Catalog
+## Script Catalog
 
-### 🛠️ Developer Tools (`Scripts/Dev/`)
-| Script | Description | Example Usage |
-|---|---|---|
-| [`Kill-Port.ps1`](file:///Scripts/Dev/Kill-Port.ps1) | Finds what process holds one or more TCP ports (e.g. stuck Spring Boot / Node servers) and kills it with its children. | `.\Kill-Port.ps1 -Ports 8080,3000` |
-| [`Switch-JDK.ps1`](file:///Scripts/Dev/Switch-JDK.ps1) | Auto-detects installed JDKs across standard vendors (Adoptium, Corretto, Zulu, Oracle, etc.) and switches `JAVA_HOME` & `PATH`. | `.\Switch-JDK.ps1` |
-| [`Clean-BuildCaches.ps1`](file:///Scripts/Dev/Clean-BuildCaches.ps1) | Cleans Maven (`.m2`) SNAPSHOTs, failed download markers, and Gradle daemon caches to reclaim space and fix corrupt dependencies. | `.\Clean-BuildCaches.ps1 -Mode 5` |
-| [`Dev-Services.ps1`](file:///Scripts/Dev/Dev-Services.ps1) | Starts, stops, or checks status of local development databases (MySQL, PostgreSQL, Redis, MongoDB) and Docker containers. | `.\Dev-Services.ps1 -Action start` |
-| [`Git-BulkUpdate.ps1`](file:///Scripts/Dev/Git-BulkUpdate.ps1) | Recursively scans for git repositories under a folder and runs status, fetch, or fast-forward pull (`--ff-only`). | `.\Git-BulkUpdate.ps1 -Action pull` |
+> **Legend:** `Admin` = Requires Administrator privileges (auto-elevated by launchers). `WhatIf` = Supports `-WhatIf` dry-run preview.
 
-### 🧹 System Maintenance (`Scripts/Maintenance/`)
-| Script | Description | Example Usage |
-|---|---|---|
-| [`Clean-TempCache.ps1`](file:///Scripts/Maintenance/Clean-TempCache.ps1) | Cleans temp files, Windows Update download cache, crash dumps, WER reports, browser caches, and Recycle Bin; reports freed space. | `.\Clean-TempCache.ps1 -WhatIf` |
-| [`Disk-SpaceReport.ps1`](file:///Scripts/Maintenance/Disk-SpaceReport.ps1) | Scans drive usage and pinpoints the largest directories and files under any specified path. | `.\Disk-SpaceReport.ps1 -Path C:\Users -Top 20` |
-| [`System-HealthCheck.ps1`](file:///Scripts/Maintenance/System-HealthCheck.ps1) | Full automated Windows diagnostic: disk SMART health, DISM component repair, SFC integrity scan, and CHKDSK read check. | `.\System-HealthCheck.ps1` |
-| [`Windows-Update.ps1`](file:///Scripts/Maintenance/Windows-Update.ps1) | Checks and installs available Windows updates via `PSWindowsUpdate` with auto-reboot support. | `.\Windows-Update.ps1 -ListOnly` |
-| [`New-RestorePoint.ps1`](file:///Scripts/Maintenance/New-RestorePoint.ps1) | Creates a System Restore point immediately (bypasses Windows' 24-hour frequency restriction). | `.\New-RestorePoint.ps1` |
+### Developer Tools (`Scripts/Dev/`)
+| Script | Flags | Description | Example Usage |
+|---|---|---|---|
+| `Clean-BuildCaches.ps1` | — | Cleans Maven (`.m2`), Gradle, npm/pnpm/Yarn, pip/uv, NuGet, and Docker build caches. | `.\Clean-BuildCaches.ps1 -Mode 9` |
+| `Clean-PathVariable.ps1` | `WhatIf` | Audits User & Machine `PATH` for duplicates/missing folders, backs up `PATH`, and cleans entries. | `.\Clean-PathVariable.ps1 -WhatIf` |
+| `Compact-WslDocker.ps1` | `Admin`, `WhatIf` | Shuts down WSL2, finds `ext4.vhdx` / `docker_data.vhdx`, compacts via `Optimize-VHD` or `diskpart`. | `.\Compact-WslDocker.ps1 -DockerPrune` |
+| `Dev-Services.ps1` | — | Starts/stops/checks local DB Windows services and Docker containers (prompts for elevation only for Windows services). | `.\Dev-Services.ps1 -Action status` |
+| `Git-BulkUpdate.ps1` | — | Recursively scans repositories under a root folder and runs `status`, `fetch`, or `pull --ff-only`. | `.\Git-BulkUpdate.ps1 -Action pull` |
+| `Kill-Port.ps1` | `WhatIf` | Identifies processes holding TCP ports and optionally terminates the process tree. | `.\Kill-Port.ps1 -Ports 8080,3306` |
+| `Switch-JDK.ps1` | `Admin` | Lists installed JDKs and switches `JAVA_HOME` & `PATH` across system/user environments. | `.\Switch-JDK.ps1` |
 
-### 🎮 Gaming & Performance (`Scripts/Gaming/`)
-| Script | Description | Example Usage |
-|---|---|---|
-| [`Game-Mode.ps1`](file:///Scripts/Gaming/Game-Mode.ps1) | Toggles High Performance power plan, enables Game Mode, suspends background telemetry/indexing services, and closes chosen apps. | `.\Game-Mode.ps1 -Mode On` |
-| [`Hardware-Logger.ps1`](file:///Scripts/Gaming/Hardware-Logger.ps1) | Logs CPU, RAM, and GPU stats (via `nvidia-smi`) to CSV while playing; outputs peak temps and thermal throttling summary upon exit. | `.\Hardware-Logger.ps1 -IntervalSeconds 2` |
-| [`Clear-ShaderCache.ps1`](file:///Scripts/Gaming/Clear-ShaderCache.ps1) | Clears NVIDIA, AMD, and DirectX D3D shader caches to resolve shader compilation stuttering after driver updates. | `.\Clear-ShaderCache.ps1` |
-| [`Startup-Manager.ps1`](file:///Scripts/Gaming/Startup-Manager.ps1) | Lists and toggles registry and folder startup entries with full reversibility (mirroring Windows Task Manager). | `.\Startup-Manager.ps1` |
+### System Maintenance (`Scripts/Maintenance/`)
+| Script | Flags | Description | Example Usage |
+|---|---|---|---|
+| `Clean-TempCache.ps1` | `Admin`, `WhatIf` | Clears temp folders, Windows Update cache, browser caches, and Recycle Bin; reports exact freed space. | `.\Clean-TempCache.ps1 -WhatIf` |
+| `Disk-SpaceReport.ps1` | — | Scans drive usage and identifies the largest folders and files under a given path. | `.\Disk-SpaceReport.ps1 -Path C:\Users` |
+| `Get-SystemDiagnostics.ps1` | — | Summarizes OS/CPU/RAM/GPU driver, disk SMART health/wear, battery health, uptime, critical events, and BSOD dumps. | `.\Get-SystemDiagnostics.ps1 -ExportReport` |
+| `New-RestorePoint.ps1` | `Admin` | Creates a System Restore point via CIM (`root/default:SystemRestore`), compatible with PS 5.1 & 7+. | `.\New-RestorePoint.ps1` |
+| `Startup-Manager.ps1` | `Admin` | Toggles Registry/Startup folder items (reversible via `StartupApproved`) and lists non-Microsoft Scheduled Tasks. | `.\Startup-Manager.ps1` |
+| `System-HealthCheck.ps1` | `Admin` | Runs physical disk health, DISM `/RestoreHealth`, SFC `/scannow`, and online `CHKDSK /scan` with full logging. | `.\System-HealthCheck.ps1` |
+| `Windows-Update.ps1` | `Admin` | Checks and installs Windows updates via native `Microsoft.Update.Session` COM API (zero external modules). | `.\Windows-Update.ps1 -ListOnly` |
 
-### 🌐 Network & Diagnostics (`Scripts/Network/`)
-| Script | Description | Example Usage |
-|---|---|---|
-| [`Hosts-Manager.ps1`](file:///Scripts/Network/Hosts-Manager.ps1) | Interactive hosts file manager: view, add, disable, or delete entries with timestamped automatic backups. | `.\Hosts-Manager.ps1` |
-| [`Network-Check.ps1`](file:///Scripts/Network/Network-Check.ps1) | Tests ping, jitter, packet loss to gateway and public DNS, DNS lookup duration, and download speed; logs to CSV. | `.\Network-Check.ps1` |
-| [`Network-Reset.ps1`](file:///Scripts/Network/Network-Reset.ps1) | Flushes DNS cache, clears ARP/NetBIOS tables, and renews DHCP IP lease. `-Full` resets Winsock and TCP/IP stack. | `.\Network-Reset.ps1 -Full` |
-| [`Set-Dns.ps1`](file:///Scripts/Network/Set-Dns.ps1) | Configures fast, secure, or ad-blocking DNS providers (Cloudflare, Google, Quad9, AdGuard, Mullvad, WARP) with optional DNS-over-HTTPS (DoH). | `.\Set-Dns.ps1 -Provider AdGuard -EnableDoH` |
+### Gaming & Performance (`Scripts/Gaming/`)
+| Script | Flags | Description | Example Usage |
+|---|---|---|---|
+| `Clear-ShaderCache.ps1` | `WhatIf` | Clears NVIDIA, AMD, and DirectX D3D shader caches and reports actual freed space. | `.\Clear-ShaderCache.ps1 -WhatIf` |
+| `Game-Mode.ps1` | `Admin` | Toggles High Performance power plan (gracefully handles Modern Standby), Game Mode, and pauses running background services. | `.\Game-Mode.ps1 -Mode On` |
 
-### 🛡️ Security & Privacy (`Scripts/Security/`)
-| Script | Description | Example Usage |
-|---|---|---|
-| [`Open-Ports-Report.ps1`](file:///Scripts/Security/Open-Ports-Report.ps1) | Scans all listening TCP/UDP ports, maps owning process & Windows services, flags WAN vs localhost exposure, and checks firewall state. | `.\Open-Ports-Report.ps1` |
-| [`Defender-Scan.ps1`](file:///Scripts/Security/Defender-Scan.ps1) | Refreshes Defender antivirus definitions, runs a Quick or Full scan, and summarizes threat detections. | `.\Defender-Scan.ps1 -Type Quick` |
-| [`Clear-WindowsHistory.ps1`](file:///Scripts/Security/Clear-WindowsHistory.ps1) | Clears file history, recent documents, Explorer address bar history, thumbnail caches, and optional search indexing database. | `.\Clear-WindowsHistory.ps1 -ClearThumbnails` |
+### Network & Diagnostics (`Scripts/Network/`)
+| Script | Flags | Description | Example Usage |
+|---|---|---|---|
+| `Hosts-Manager.ps1` | `Admin` | Interactive `hosts` file manager with automatic timestamped backups and restore support. | `.\Hosts-Manager.ps1` |
+| `Network-Check.ps1` | — | Tests ping, jitter, packet loss, DNS resolution time, and download speed; appends to CSV log. | `.\Network-Check.ps1` |
+| `Network-Reset.ps1` | `Admin` | Flushes DNS, clears ARP/NetBIOS caches, renews DHCP lease, and optionally resets Winsock & TCP/IP (`-Full`). | `.\Network-Reset.ps1 -Full` |
+| `Set-Dns.ps1` | `Admin` | Configures DNS presets (Cloudflare, Google, Quad9, AdGuard, Mullvad, WARP) with optional DNS-over-HTTPS (`-EnableDoH`). | `.\Set-Dns.ps1 -Provider AdGuard -EnableDoH` |
 
-### 💾 Backup & File Management (`Scripts/Backup/`)
-| Script | Description | Example Usage |
-|---|---|---|
-| [`Backup-Folders.ps1`](file:///Scripts/Backup/Backup-Folders.ps1) | Robust multi-threaded Robocopy backup with timestamped logs, auto-detecting backup drives and skipping build artifacts (`node_modules`, `target`, etc.). | `.\Backup-Folders.ps1` |
-| [`Find-Duplicates.ps1`](file:///Scripts/Backup/Find-Duplicates.ps1) | Fast duplicate detection using file size grouping followed by SHA-256 hash validation; generates CSV and offers Recycle Bin cleanup. | `.\Find-Duplicates.ps1 -Path C:\Data` |
-| [`Organize-Downloads.ps1`](file:///Scripts/Backup/Organize-Downloads.ps1) | Automatically categorizes messy folders (Downloads) into subfolders (`Images`, `Documents`, `Installers`, etc.) and archives old files. | `.\Organize-Downloads.ps1 -WhatIf` |
+### Security & Privacy (`Scripts/Security/`)
+| Script | Flags | Description | Example Usage |
+|---|---|---|---|
+| `Clear-WindowsHistory.ps1` | `WhatIf` | Clears recent files, jump lists, Explorer address/search history, and optional thumbnails/Prefetch/Search Index. | `.\Clear-WindowsHistory.ps1 -WhatIf` |
+| `Defender-Scan.ps1` | `Admin` | Updates Microsoft Defender signatures, runs a Quick or Full scan, and lists recent threat detections. | `.\Defender-Scan.ps1 -Type Quick` |
+| `Open-Ports-Report.ps1` | — | Audits all listening TCP/UDP ports, maps owning processes/services, flags network exposure, and saves CSV. | `.\Open-Ports-Report.ps1` |
 
-### 📦 Utilities (`Scripts/Utilities/`)
-| Script | Description | Example Usage |
-|---|---|---|
-| [`Install-Apps.ps1`](file:///Scripts/Utilities/Install-Apps.ps1) | Batch-installs essential developer and workstation software via `winget` with interactive numbered selection. | `.\Install-Apps.ps1` |
-| [`Update-Apps.ps1`](file:///Scripts/Utilities/Update-Apps.ps1) | Audits installed packages and bulk-upgrades outdated software through `winget`. | `.\Update-Apps.ps1` |
-| [`Export-Environment.ps1`](file:///Scripts/Utilities/Export-Environment.ps1) | Creates a backup of user and system environment variables, PATH entries, installed programs, and an importable `winget` package manifest. | `.\Export-Environment.ps1` |
+### Backup & File Management (`Scripts/Backup/`)
+| Script | Flags | Description | Example Usage |
+|---|---|---|---|
+| `Backup-Folders.ps1` | — | Multi-threaded `robocopy` backup with deduplicated default paths and artifact exclusions (`node_modules`, `target`, etc.). | `.\Backup-Folders.ps1 -Destination E:\Backups` |
+| `Find-Duplicates.ps1` | — | Size-grouped SHA-256 duplicate file finder with CSV export and optional Recycle Bin cleanup. | `.\Find-Duplicates.ps1 -Path C:\Data` |
+| `Organize-Downloads.ps1` | `WhatIf` | Categorizes files into subfolders (`Images`, `Documents`, `Installers`, etc.) and archives old files safely using `-LiteralPath`. | `.\Organize-Downloads.ps1 -WhatIf` |
 
----
-
-## ⚙️ Configuration & Customization
-
-All scripts are pre-configured with auto-detecting defaults, but can be tailored:
-- **Backup destinations**: [`Backup-Folders.ps1`](file:///Scripts/Backup/Backup-Folders.ps1) automatically detects secondary hard drives or defaults to your system drive's `\Backups` folder. You can override this with the `-Destination` parameter.
-- **Git project root**: [`Git-BulkUpdate.ps1`](file:///Scripts/Dev/Git-BulkUpdate.ps1) automatically searches for your projects directory or prompts with your current location.
-- **App install list**: Edit the `$Apps` dictionary in [`Install-Apps.ps1`](file:///Scripts/Utilities/Install-Apps.ps1) to add your favorite tools.
+### Utilities (`Scripts/Utilities/`)
+| Script | Flags | Description | Example Usage |
+|---|---|---|---|
+| `Export-Environment.ps1` | — | Exports user/machine env vars, `PATH`, installed programs CSV, and `winget` manifest (`apps.json`). | `.\Export-Environment.ps1` |
+| `Find-FileLock.ps1` | `WhatIf` | Uses Windows Restart Manager (`rstrtmgr.dll`) to identify processes locking a file or folder and optionally kill them. | `.\Find-FileLock.ps1 -Path C:\Temp\app.log` |
+| `Install-Apps.ps1` | — | Batch-installs developer and workstation apps via `winget` (customizable via `config.local.json`). | `.\Install-Apps.ps1` |
+| `Restore-Environment.ps1` | `WhatIf` | Restores user env vars from an `EnvBackup_*` folder (with safety backup & diff preview) and optionally runs `winget import`. | `.\Restore-Environment.ps1 -WhatIf` |
+| `Update-Apps.ps1` | — | Lists and bulk-upgrades outdated installed applications through `winget`. | `.\Update-Apps.ps1 -ListOnly` |
 
 ---
 
-## 📋 Requirements
-- **OS**: Windows 10 or Windows 11 (64-bit recommended)
-- **Shell**: PowerShell 5.1 (built-in Windows PowerShell) or PowerShell 7+
-- **Privileges**: Administrator rights for system management scripts (the launcher auto-requests elevation)
-- **Package Manager**: [winget](https://learn.microsoft.com/en-us/windows/package-manager/winget/) (comes standard on Windows 10/11)
+## Requirements
+- **OS**: Windows 10 or Windows 11 (64-bit)
+- **Shell**: Windows PowerShell 5.1 or PowerShell 7+
+- **Package Manager**: `winget` (built into Windows 10/11)
 
 ---
 
-## 📄 License
+## License
 This project is open-source under the [MIT License](LICENSE).

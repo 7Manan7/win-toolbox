@@ -11,7 +11,7 @@ param(
     [string]$OutDir
 )
 
-$commonModule = Join-Path (Split-Path -Parent $PSScriptRoot) 'Core\Toolbox.Common.psm1'
+$commonModule = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Core\Toolbox.Common.psm1'
 if (Test-Path -LiteralPath $commonModule) {
     Import-Module $commonModule -Force -ErrorAction SilentlyContinue
 }
@@ -26,7 +26,7 @@ if (-not $OutDir) {
 }
 
 if (-not (Test-Path -LiteralPath $OutDir)) {
-    New-Item -LiteralPath $OutDir -ItemType Directory -Force | Out-Null
+    New-Item -Path $OutDir -ItemType Directory -Force | Out-Null
 }
 Write-Host "Saving environment snapshot to: $OutDir`n" -ForegroundColor Cyan
 

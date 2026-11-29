@@ -119,7 +119,7 @@ function Get-ToolboxReportDir {
     $targetDir = if ($SubFolder) { Join-Path $baseDir $SubFolder } else { $baseDir }
 
     if (-not (Test-Path -LiteralPath $targetDir)) {
-        New-Item -ItemType Directory -LiteralPath $targetDir -Force | Out-Null
+        New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
     }
 
     return $targetDir
@@ -154,7 +154,7 @@ function Get-ToolboxConfig {
             }
         }
         catch {
-            Write-Verbose "Could not parse $exampleFile: $($_.Exception.Message)"
+            Write-Verbose "Could not parse ${exampleFile}: $($_.Exception.Message)"
         }
     }
 
@@ -177,7 +177,7 @@ function Get-ToolboxConfig {
             }
         }
         catch {
-            Write-Warning "Could not parse $localFile: $($_.Exception.Message)"
+            Write-Warning "Could not parse ${localFile}: $($_.Exception.Message)"
         }
     }
 

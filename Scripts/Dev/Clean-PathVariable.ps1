@@ -21,7 +21,7 @@ param(
     [switch]$RemoveDuplicates
 )
 
-$commonModule = Join-Path (Split-Path -Parent $PSScriptRoot) 'Core\Toolbox.Common.psm1'
+$commonModule = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'Core\Toolbox.Common.psm1'
 if (Test-Path -LiteralPath $commonModule) {
     Import-Module $commonModule -Force -ErrorAction SilentlyContinue
 }
@@ -39,7 +39,7 @@ $reportDir = if (Get-Command Get-ToolboxReportDir -ErrorAction SilentlyContinue)
 } else {
     Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WinToolbox-Reports\PathBackups'
 }
-if (-not (Test-Path -LiteralPath $reportDir)) { New-Item -LiteralPath $reportDir -ItemType Directory -Force | Out-Null }
+if (-not (Test-Path -LiteralPath $reportDir)) { New-Item -Path $reportDir -ItemType Directory -Force | Out-Null }
 
 $scopesToProcess = if ($Scope -eq 'Both') { @('User', 'Machine') } else { @($Scope) }
 
