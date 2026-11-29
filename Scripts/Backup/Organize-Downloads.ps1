@@ -15,7 +15,10 @@ param(
     [int]$ArchiveDays = 90
 )
 
-if (-not (Test-Path $Path)) { Write-Host "Folder not found: $Path" -ForegroundColor Red; return }
+if (-not (Test-Path -LiteralPath $Path)) {
+    Write-Host "Folder not found: $Path" -ForegroundColor Red
+    return
+}
 
 $map = [ordered]@{
     'Images'     = '.jpg', '.jpeg', '.png', '.gif', '.bmp', '.webp', '.svg', '.ico', '.heic', '.tiff'
@@ -31,15 +34,19 @@ $categories = @($map.Keys) + 'Other'
 
 function Get-Category([IO.FileInfo]$f) {
     $ext = $f.Extension.ToLower()
-    foreach ($k in $map.Keys) { if ($map[$k] -contains $ext) { return $k } }
-    'Other'
+    foreach ($k in $map.Keys) {
+        if ($map[$k] -contains $ext) { return $k }
+    }
+    return 'Other'
 }
 
-# Candidates: loose files in the root + files already sitting in category folders
-$candidates = @(Get-ChildItem $Path -File -Force)
+# Candidates: loose files in root + files already sitting in category folders
+$candidates = @(Get-ChildItem -LiteralPath $Path -File -Force -ErrorAction SilentlyContinue)
 foreach ($cat in $categories) {
     $d = Join-Path $Path $cat
-    if (Test-Path $d) { $candidates += Get-ChildItem $d -File -Force }
+    if (Test-Path -LiteralPath $d) {
+        $candidates += Get-ChildItem -LiteralPath $d -File -Force -ErrorAction SilentlyContinue
+    }
 }
 
 $cutoffRecent  = (Get-Date).AddHours(-1)
@@ -60,14 +67,16 @@ foreach ($f in $candidates) {
 
     $target = Join-Path $destDir $f.Name
     $i = 1
-    while (Test-Path $target) {
+    while (Test-Path -LiteralPath $target) {
         $target = Join-Path $destDir ('{0} ({1}){2}' -f $f.BaseName, $i, $f.Extension)
         $i++
     }
 
     if ($PSCmdlet.ShouldProcess($f.FullName, "Move to $destDir")) {
-        New-Item $destDir -ItemType Directory -Force | Out-Null
-        Move-Item -LiteralPath $f.FullName -Destination $target
+        if (-not (Test-Path -LiteralPath $destDir)) {
+            New-Item -LiteralPath $destDir -ItemType Directory -Force | Out-Null
+        }
+        Move-Item -LiteralPath $f.FullName -Destination $target -Force
         $moved++
     }
 }

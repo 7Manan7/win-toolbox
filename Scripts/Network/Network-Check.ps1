@@ -1,18 +1,34 @@
 <#
 .SYNOPSIS
     Measures latency/jitter/packet loss to your router and public servers, DNS lookup time and
-    download speed. Every run is appended to Documents\NetworkLog.csv so you can track it over time.
+    download speed. Appends results to Documents\WinToolbox-Reports\Network\NetworkLog.csv.
 .PARAMETER Count
     Pings per target (default 10).
 .PARAMETER RepeatMinutes
     Repeat the test every N minutes until you press Q (0 = run once).
 .PARAMETER SkipSpeedTest
-    Skip the 25 MB download test.
+    Skip the 25 MB download speed test.
 #>
-param([int]$Count = 10, [int]$RepeatMinutes = 0, [switch]$SkipSpeedTest)
+[CmdletBinding()]
+param(
+    [int]$Count = 10,
+    [int]$RepeatMinutes = 0,
+    [switch]$SkipSpeedTest
+)
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$logFile = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'NetworkLog.csv'
+
+$commonModule = Join-Path (Split-Path -Parent $PSScriptRoot) 'Core\Toolbox.Common.psm1'
+if (Test-Path -LiteralPath $commonModule) {
+    Import-Module $commonModule -Force -ErrorAction SilentlyContinue
+}
+
+$reportDir = if (Get-Command Get-ToolboxReportDir -ErrorAction SilentlyContinue) {
+    Get-ToolboxReportDir 'Network'
+} else {
+    [Environment]::GetFolderPath('MyDocuments')
+}
+$logFile = Join-Path $reportDir 'NetworkLog.csv'
 
 function Test-Latency([string]$Target, [int]$N) {
     $ping = New-Object System.Net.NetworkInformation.Ping
@@ -45,7 +61,7 @@ function Add-Log($row) {
 
 function Invoke-Check {
     $stamp = Get-Date -Format 'yyyy-MM-dd HH:mm:ss'
-    Write-Host "`n=== Network check  $stamp ===" -ForegroundColor Cyan
+    Write-Host "`n=== Network Check  $stamp ===" -ForegroundColor Cyan
 
     $targets = [ordered]@{}
     $gw = (Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1).NextHop
@@ -72,7 +88,7 @@ function Invoke-Check {
 
     # Download speed
     if (-not $SkipSpeedTest) {
-        Write-Host 'Download test (25 MB)...'
+        Write-Host 'Download test (25 MB)...' -ForegroundColor Cyan
         $mbps = $null
         try {
             $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -98,4 +114,4 @@ do {
     }
 } while (-not $quit)
 
-Write-Host "`nLog file: $logFile"
+Write-Host "`nLog saved to: $logFile" -ForegroundColor Green

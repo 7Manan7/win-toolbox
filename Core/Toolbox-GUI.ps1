@@ -9,9 +9,10 @@ param(
 )
 
 # ----------------- Dynamic Repository Root -----------------
-$RepoRoot = if ($PSScriptRoot) { $PSScriptRoot }
-            elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path }
-            else { (Get-Location).Path }
+$scriptDir = if ($PSScriptRoot) { $PSScriptRoot }
+             elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path }
+             else { (Get-Location).Path }
+$RepoRoot = if ((Split-Path -Leaf $scriptDir) -ieq 'Core') { Split-Path -Parent $scriptDir } else { $scriptDir }
 
 # ----------------- Elevation Detection -----------------
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
@@ -448,6 +449,10 @@ $Global:ActiveCategory = 'All'
 $Global:CategoryButtons = [System.Collections.Generic.List[System.Windows.Controls.Button]]::new()
 $Global:ParamControls = @{}
 $Global:IsProcessRunning = $false
+$Global:PsExe = $(
+    $pwsh = Get-Command pwsh.exe -ErrorAction SilentlyContinue
+    if ($pwsh) { $pwsh.Source } else { 'powershell.exe' }
+)
 
 # ----------------- Setup Admin Status & System Info -----------------
 if ($isAdmin) {
@@ -920,7 +925,7 @@ function Invoke-ToolboxScript([switch]$Direct) {
             param($sender, $eventArgs)
             try {
                 $psi = [System.Diagnostics.ProcessStartInfo]::new()
-                $psi.FileName = "powershell.exe"
+                $psi.FileName = $Global:PsExe
                 $rawArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$targetFile`"")
                 foreach ($arg in $argsList) {
                     if ($arg -match '\s') { $rawArgs += "`"$arg`"" } else { $rawArgs += $arg }
@@ -988,7 +993,7 @@ function Invoke-ToolboxScript([switch]$Direct) {
         }
 
         try {
-            Start-Process powershell.exe -WorkingDirectory (Split-Path $targetFile -Parent) `
+            Start-Process $Global:PsExe -WorkingDirectory (Split-Path $targetFile -Parent) `
                 -ArgumentList $argStringList -Verb RunAs
             $TxtConsoleStatus.Text = " $([char]0x2022) Launched in Terminal window"
             $TxtConsoleStatus.Foreground = [System.Windows.Media.BrushConverter]::new().ConvertFromString("#38BDF8")
@@ -1031,11 +1036,12 @@ $BtnRefresh.Add_Click({
 })
 
 $BtnTerminalMenu.Add_Click({
-    $cliLauncher = Join-Path $RepoRoot 'Script-Launcher.bat'
+    $cliLauncher = Join-Path $RepoRoot 'launch.bat'
     if (Test-Path $cliLauncher) {
         Start-Process cmd.exe -ArgumentList "/c `"$cliLauncher`""
     } else {
-        Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$RepoRoot\Script-Launcher.ps1`"")
+        $cliPs = Join-Path $PSScriptRoot 'Script-Launcher.ps1'
+        Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$cliPs`"")
     }
 })
 

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Windows Toolbox Configuration",
+  "description": "Copy this file to config.local.json to customize script defaults without modifying version-controlled scripts.",
+  "Backup": {
+    "Sources": [],
+    "Destination": "",
+    "ExcludeDirs": [
+      "node_modules",
+      "target",
+      "build",
+      ".gradle",
+      ".idea",
+      "$RECYCLE.BIN",
+      "System Volume Information"
+    ],
+    "Mirror": false
+  },
+  "InstallApps": {
+    "AdditionalApps": {
+      "Mozilla.Firefox": "Mozilla Firefox",
+      "Git.Git": "Git",
+      "7zip.7zip": "7-Zip"
+    }
+  },
+  "DevServices": {
+    "ServicePatterns": [
+      "MySQL*",
+      "postgresql*",
+      "Redis*",
+      "MongoDB*"
+    ],
+    "Containers": [],
+    "DockerDesktopPath": "C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe"
+  },
+  "GameMode": {
+    "ServicesToPause": [
+      "wuauserv",
+      "SysMain",
+      "WSearch",
+      "DiagTrack"
+    ],
+    "ProcessesToClose": [
+      "OneDrive",
+      "Teams",
+      "ms-teams",
+      "Skype",
+      "Dropbox",
+      "GoogleDriveFS"
+    ],
+    "PowerPlanGuid": "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+  },
+  "SwitchJDK": {
+    "SearchRoots": [
+      "C:\\Program Files\\Java",
+      "C:\\Program Files\\Eclipse Adoptium",
+      "C:\\Program Files\\Microsoft",
+      "C:\\Program Files\\Amazon Corretto",
+      "C:\\Program Files\\Zulu",
+      "C:\\Program Files\\BellSoft",
+      "C:\\Program Files\\Semeru",
+      "C:\\Program Files\\RedHat",
+      "C:\\Program Files (x86)\\Java"
+    ]
+  }
+}

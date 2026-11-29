@@ -1,79 +1,96 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-    Clears temp files, Windows Update download cache, browser caches and the Recycle Bin,
-    then reports how much disk space was actually freed.
+    Clears temp files, Windows Update download cache, crash dumps, WER reports, browser caches,
+    and the Recycle Bin, then accurately calculates and reports how much disk space was actually freed.
 .NOTES
-    Close your browsers first. Use -WhatIf to preview. Use -SkipBrowsers to leave browser caches alone.
+    Close your browsers first. Supports -WhatIf to preview estimated space without deleting anything.
+    Use -SkipBrowsers to leave browser caches intact.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
-param([switch]$SkipBrowsers)
+param(
+    [switch]$SkipBrowsers
+)
 
-$ErrorActionPreference = 'SilentlyContinue'
+$commonModule = Join-Path (Split-Path -Parent $PSScriptRoot) 'Core\Toolbox.Common.psm1'
+if (Test-Path -LiteralPath $commonModule) {
+    Import-Module $commonModule -Force -ErrorAction SilentlyContinue
+}
+
+$isWhatIf = $WhatIfPreference -or $PSBoundParameters.ContainsKey('WhatIf')
 $driveLetter = $env:SystemDrive.TrimEnd(':')
+$driveBefore = (Get-PSDrive -Name $driveLetter -ErrorAction SilentlyContinue).Free
 
-function Get-DirSize([string]$Path) {
-    $s = (Get-ChildItem -Path $Path -Recurse -Force -File -ErrorAction SilentlyContinue |
-          Measure-Object -Property Length -Sum).Sum
-    if ($s) { $s } else { 0 }
-}
-function Format-Size([double]$Bytes) {
-    if ($Bytes -ge 1GB) { '{0:N2} GB' -f ($Bytes / 1GB) }
-    elseif ($Bytes -ge 1MB) { '{0:N1} MB' -f ($Bytes / 1MB) }
-    else { '{0:N0} KB' -f ($Bytes / 1KB) }
-}
-function Clear-Dir([string]$Path, [string]$Label) {
-    if (-not (Test-Path $Path)) { return }
-    $size = Get-DirSize $Path
-    if ($PSCmdlet.ShouldProcess($Path, 'Delete contents')) {
-        Get-ChildItem -Path $Path -Force -ErrorAction SilentlyContinue |
-            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-    }
-    Write-Host ('  {0,-44} {1,10}' -f $Label, (Format-Size $size))
+$totalEstimated = 0
+$totalFreed = 0
+
+function Clean-Location([string]$Path, [string]$Label) {
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    $res = Clear-DirectoryContents -Path $Path -Label $Label -WhatIf:$isWhatIf
+    $script:totalEstimated += $res.EstimatedBytes
+    $script:totalFreed     += $res.FreedBytes
 }
 
-$before = (Get-PSDrive -Name $driveLetter).Free
+Write-Host "`n=== Temporary Locations ===" -ForegroundColor Cyan
+Clean-Location $env:TEMP 'User Temp'
+Clean-Location "$env:SystemRoot\Temp" 'Windows Temp'
+Clean-Location "$env:LOCALAPPDATA\Microsoft\Windows\INetCache" 'Internet Cache'
+Clean-Location "$env:LOCALAPPDATA\CrashDumps" 'Crash Dumps'
+Clean-Location "$env:ProgramData\Microsoft\Windows\WER\ReportQueue" 'Error Reports (Queue)'
+Clean-Location "$env:ProgramData\Microsoft\Windows\WER\ReportArchive" 'Error Reports (Archive)'
 
-Write-Host "`nTemp locations" -ForegroundColor Cyan
-Clear-Dir $env:TEMP 'User temp'
-Clear-Dir "$env:SystemRoot\Temp" 'Windows temp'
-Clear-Dir "$env:LOCALAPPDATA\Microsoft\Windows\INetCache" 'Internet cache'
-Clear-Dir "$env:LOCALAPPDATA\CrashDumps" 'Crash dumps'
-Clear-Dir "$env:ProgramData\Microsoft\Windows\WER\ReportQueue" 'Error reports (queue)'
-Clear-Dir "$env:ProgramData\Microsoft\Windows\WER\ReportArchive" 'Error reports (archive)'
-
-Write-Host "`nWindows Update cache" -ForegroundColor Cyan
+Write-Host "`n=== Windows Update Cache ===" -ForegroundColor Cyan
 $svcs = 'wuauserv', 'bits' | Where-Object { (Get-Service $_ -ErrorAction SilentlyContinue).Status -eq 'Running' }
-if (-not $WhatIfPreference) { $svcs | ForEach-Object { Stop-Service $_ -Force } }
-Clear-Dir "$env:SystemRoot\SoftwareDistribution\Download" 'Windows Update downloads'
-if (-not $WhatIfPreference) { $svcs | ForEach-Object { Start-Service $_ } }
+if (-not $isWhatIf) {
+    $svcs | ForEach-Object { Stop-Service $_ -Force -ErrorAction SilentlyContinue }
+}
+Clean-Location "$env:SystemRoot\SoftwareDistribution\Download" 'Windows Update Downloads'
+if (-not $isWhatIf) {
+    $svcs | ForEach-Object { Start-Service $_ -ErrorAction SilentlyContinue }
+}
 
 if (-not $SkipBrowsers) {
-    Write-Host "`nBrowser caches" -ForegroundColor Cyan
+    Write-Host "`n=== Browser Caches ===" -ForegroundColor Cyan
     $chromium = [ordered]@{
         'Chrome' = "$env:LOCALAPPDATA\Google\Chrome\User Data"
         'Edge'   = "$env:LOCALAPPDATA\Microsoft\Edge\User Data"
         'Brave'  = "$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\User Data"
     }
     foreach ($b in $chromium.GetEnumerator()) {
-        if (-not (Test-Path $b.Value)) { continue }
-        $profiles = Get-ChildItem $b.Value -Directory | Where-Object { $_.Name -eq 'Default' -or $_.Name -like 'Profile *' }
+        if (-not (Test-Path -LiteralPath $b.Value)) { continue }
+        $profiles = Get-ChildItem -LiteralPath $b.Value -Directory -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -eq 'Default' -or $_.Name -like 'Profile *' }
         foreach ($p in $profiles) {
             foreach ($sub in 'Cache', 'Code Cache', 'GPUCache') {
-                Clear-Dir (Join-Path $p.FullName $sub) "$($b.Key) / $($p.Name) / $sub"
+                $targetPath = Join-Path $p.FullName $sub
+                Clean-Location $targetPath "$($b.Key) / $($p.Name) / $sub"
             }
         }
     }
     $ff = "$env:LOCALAPPDATA\Mozilla\Firefox\Profiles"
-    if (Test-Path $ff) {
-        Get-ChildItem $ff -Directory | ForEach-Object { Clear-Dir (Join-Path $_.FullName 'cache2') "Firefox / $($_.Name)" }
+    if (Test-Path -LiteralPath $ff) {
+        Get-ChildItem -LiteralPath $ff -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+            Clean-Location (Join-Path $_.FullName 'cache2') "Firefox / $($_.Name)"
+        }
     }
 }
 
-Write-Host "`nRecycle Bin" -ForegroundColor Cyan
-if ($PSCmdlet.ShouldProcess('Recycle Bin', 'Empty')) { Clear-RecycleBin -Force -ErrorAction SilentlyContinue }
-Write-Host '  Emptied'
+Write-Host "`n=== Recycle Bin ===" -ForegroundColor Cyan
+if ($isWhatIf) {
+    Write-Host '  [WhatIf] Recycle Bin                              ~Pending Empty' -ForegroundColor DarkGray
+} else {
+    if ($PSCmdlet.ShouldProcess('Recycle Bin', 'Empty')) {
+        Clear-RecycleBin -Force -ErrorAction SilentlyContinue
+        Write-Host '  [+] Recycle Bin emptied'
+    }
+}
 
-$after = (Get-PSDrive -Name $driveLetter).Free
-$freed = $after - $before
-Write-Host ("`nFree space on {0}: gained {1}" -f $env:SystemDrive, (Format-Size ([math]::Max(0, $freed)))) -ForegroundColor Green
+$driveAfter = (Get-PSDrive -Name $driveLetter -ErrorAction SilentlyContinue).Free
+$driveFreed = if ($driveBefore -and $driveAfter) { [math]::Max(0, ($driveAfter - $driveBefore)) } else { $totalFreed }
+
+if ($isWhatIf) {
+    Write-Host ("`n[WhatIf] Estimated space reclaimable: {0}" -f (Format-Size $totalEstimated)) -ForegroundColor Yellow
+} else {
+    $displayFreed = [math]::Max($totalFreed, $driveFreed)
+    Write-Host ("`nFree space gained on {0}: {1}" -f $env:SystemDrive, (Format-Size $displayFreed)) -ForegroundColor Green
+}

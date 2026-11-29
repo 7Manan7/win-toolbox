@@ -3,10 +3,12 @@
 
 # Windows scripts must maintain CRLF
 *.ps1 text eol=crlf
+*.psm1 text eol=crlf
 *.bat text eol=crlf
 *.cmd text eol=crlf
+*.json text eol=crlf
 
-# Documentation and config
+# Documentation and repository config
 *.md text eol=lf
 .gitignore text eol=lf
 .gitattributes text eol=lf
