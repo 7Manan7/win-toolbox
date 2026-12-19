@@ -18,24 +18,15 @@ git clone https://github.com/7Manan7/win-toolbox.git
 cd win-toolbox
 ```
 
-### 2. Launch the Control Center
-
-#### Graphical User Interface (GUI)
-Double-click `launch-gui.bat` or run:
-```powershell
-.\launch-gui.bat
-```
-
-#### Interactive CLI Menu
+### 2. Launch the Interactive CLI Menu
 Double-click `launch.bat` or run:
 ```powershell
 .\launch.bat
 ```
-*(Pass `-gui` to `launch.bat`, or press `[G]` inside the CLI menu at any time to open the GUI).*
 
 > [!NOTE]
-> Launchers prefer **PowerShell 7+ (`pwsh.exe`)** when installed and fall back cleanly to **Windows PowerShell 5.1 (`powershell.exe`)**.
-> Neither launcher forces UAC elevation at startup — elevation is requested **on demand** only when running a script marked `#Requires -RunAsAdministrator`.
+> The launcher prefers **PowerShell 7+ (`pwsh.exe`)** when installed and falls back cleanly to **Windows PowerShell 5.1 (`powershell.exe`)**.
+> It does not force UAC elevation at startup — elevation is requested **on demand** only when running a script marked `#Requires -RunAsAdministrator`.
 
 ---
 
@@ -43,12 +34,10 @@ Double-click `launch.bat` or run:
 
 ```
 win-toolbox/
-├── launch.bat                  # Instant double-click CLI launcher (pass -gui for GUI)
-├── launch-gui.bat              # Instant double-click WPF GUI launcher
+├── launch.bat                  # Instant double-click CLI launcher
 ├── config.example.json         # Template for user-customizable script overrides
 ├── Core/
 │   ├── Script-Launcher.ps1     # Interactive categorized CLI menu (elevates per-script)
-│   ├── Toolbox-GUI.ps1         # Native WPF Graphical Control Center
 │   └── Toolbox.Common.psm1     # Shared cross-version helpers & config/report loaders
 ├── Scripts/
 │   ├── Backup/                 # Backup, file organization, duplicate detection

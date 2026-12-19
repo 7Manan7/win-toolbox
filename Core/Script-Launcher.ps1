@@ -42,7 +42,7 @@ function Get-ToolboxScripts {
     @(Get-ChildItem -Path $ScriptsFolder -Filter *.ps1 -File -Recurse |
         Where-Object {
             $_.FullName -ne $PSCommandPath -and
-            $_.Name -notmatch '^(launch|launch-gui|Script-Launcher|Toolbox-GUI)\.ps1$'
+            $_.Name -notmatch '^(launch|Script-Launcher)\.ps1$'
         } |
         Sort-Object FullName)
 }
@@ -117,26 +117,12 @@ while ($true) {
     }
 
     Write-Host "`n------------------------------------------------------" -ForegroundColor DarkGray
-    Write-Host "[G] GUI Mode   [R] Refresh   [Q] Quit" -ForegroundColor DarkGray
+    Write-Host "[R] Refresh   [Q] Quit" -ForegroundColor DarkGray
     $choice = (Read-Host "Enter script number to run").Trim()
 
     switch -Regex ($choice) {
         '^[Qq]$' { return }
         '^[Rr]$' { continue }
-        '^[Gg]$' {
-            $guiScript = Join-Path $PSScriptRoot 'Toolbox-GUI.ps1'
-            if (Test-Path -LiteralPath $guiScript) {
-                Write-Host "`nLaunching GUI..." -ForegroundColor Cyan
-                # Windows PowerShell 5.1 guarantees WPF desktop support
-                Start-Process powershell.exe -WorkingDirectory "$RepoRoot" -ArgumentList @(
-                    '-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$guiScript`""
-                )
-            } else {
-                Write-Host "Toolbox-GUI.ps1 not found in $PSScriptRoot." -ForegroundColor Red
-                Start-Sleep -Seconds 1
-            }
-            continue
-        }
         '^\d+$' {
             $n = [int]$choice
             if ($n -lt 1 -or $n -gt $scripts.Count) {
